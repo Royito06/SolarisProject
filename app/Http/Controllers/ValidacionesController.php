@@ -73,14 +73,22 @@ class ValidacionesController extends Controller
     public function edit(Asistente $asistente)
     {
         $validacion = Asistente::where('asistentes.id', $asistente->id)
-            ->join('documentos', 'documentos.id_asistente', '=', 'asistentes.id')
-            ->join('validaciones', 'documentos.id', '=', 'validaciones.id_documento')
-            ->select('asistentes.*', 'documentos.foto_asistente', 'documentos.constancia_escuela', 'validaciones.id as id', 'validaciones.id_documento', 'validaciones.estado as estado_validacion')
-            ->get()
-            ->last();
+        ->join('documentos', 'documentos.id_asistente', '=', 'asistentes.id')
+        ->join('validaciones', 'documentos.id', '=', 'validaciones.id_documento')
+        ->select(
+            'asistentes.*',
+            'documentos.foto_asistente',
+            'documentos.constancia_escuela',
+            'validaciones.id as id',
+            'validaciones.id_documento',
+            'validaciones.estado as estado_validacion'
+        )
+        ->get()
+        ->last();
 
         if (!$validacion) {
-            return redirect()->route('revisores.lista-espera')->with('jsAlert', 'No se encontraron documentos pendientes de validación para este concursante.');
+            return redirect()->route('revisores.lista-espera')
+            ->with('jsAlert', 'No se encontraron documentos pendientes de validación para este concursante.');
         }
 
         return view('revisor.validacion', compact('validacion'));
@@ -98,7 +106,7 @@ class ValidacionesController extends Controller
         // Solo Revisor y Administrador pueden validar
         if (Auth::guard('revisor')->user()->rol === 'Visualizador') {
             return redirect()->route('revisores.lista-espera')
-                ->with('error', 'No tienes permisos para validar asistentes.');
+            ->with('error', 'No tienes permisos para validar asistentes.');
         }
 
         $val = Validator::make($request->all(), [
@@ -116,7 +124,7 @@ class ValidacionesController extends Controller
         // Evitar sobreescribir un dictamen ya auditado
         if ($validacion->estado !== 'Espera') {
             return redirect()->route('revisores.lista-espera')
-                ->with('jsAlert', 'Esta documentación ya fue dictaminada previamente y no puede modificarse.');
+            ->with('jsAlert', 'Esta documentación ya fue dictaminada previamente y no puede modificarse.');
         }
         $documento = Documentos::findOrFail($validacion->id_documento);
         $concursante = Asistente::findOrFail($documento->id_asistente);
@@ -156,23 +164,22 @@ class ValidacionesController extends Controller
 
             $concursante->fecha_registro_aceptado = $fecha_formateada;
 
-            foreach ($concursante->concursos()->get() as $curso_id) {
-                if (isset($cursos_folio[$curso_id->id - 1])) {
-                    $cursos_folio[$curso_id->id - 1] = 1;
+            if (empty($concursante->folio)) {
+                foreach ($concursante->concursos()->get() as $curso_id) {
+                    if ($curso_id->id >= 1 && $curso_id->id <= 3) {
+                        $cursos_folio[$curso_id->id - 1] = 1;
+                    }
                 }
-                
+                $concursante->folio = $año_edicio_folio . "-" . implode("", $cursos_folio) . "-" . $alumnos_aprobados_folio;
             }
 
-            $folio = $año_edicio_folio . "-" . implode("", $cursos_folio) . "-" . $alumnos_aprobados_folio;
-            $concursante->folio = $folio;
             $concursante->save();
-
             $validacion->save();
 
             // Enviar notificación automática por correo (Historia 13)
             try {
                 Mail::to($concursante->correo_electronico, $concursante->nombre)
-                    ->send(new NotificacionValidacionAprobada($concursante, $validacion, $concursosTexto));
+                ->send(new NotificacionValidacionAprobada($concursante, $validacion, $concursosTexto));
                 $correoEnviado = true;
             } catch (\Throwable $e) {
                 Log::error("Error al enviar correo de aprobación a {$concursante->correo_electronico}: " . $e->getMessage());
@@ -182,11 +189,11 @@ class ValidacionesController extends Controller
                 'validacion_id'=> $validacion->id,
                 'asistente_id' => $concursante->id,
                 'asistente'    => trim("{$concursante->nombre} {$concursante->apellido_paterno} {$concursante->apellido_materno}"),
-                'revisor_id'   => $revisorActual->id,
-                'revisor'      => trim("{$revisorActual->nombre} {$revisorActual->apellido_paterno}"),
-                'revisor_correo' => $revisorActual->correo,
-                'comentario'   => $validacion->comentario,
-                'fecha'        => $validacion->fecha_validacion,
+                      'revisor_id'   => $revisorActual->id,
+                      'revisor'      => trim("{$revisorActual->nombre} {$revisorActual->apellido_paterno}"),
+                      'revisor_correo' => $revisorActual->correo,
+                      'comentario'   => $validacion->comentario,
+                      'fecha'        => $validacion->fecha_validacion,
             ]);
 
             $mensajeFeedback = "¡Aspirante {$concursante->nombre} {$concursante->apellido_paterno} APROBADO con folio {$concursante->folio}!";
@@ -195,7 +202,6 @@ class ValidacionesController extends Controller
             } else {
                 $mensajeFeedback .= " (Nota: El correo automático se registró en el sistema, revisa la configuración SMTP si no llegó a la bandeja).";
             }
-
         } else {
             // ==========================================
             // CASO 2: RECHAZADO CON OBSERVACIONES
@@ -209,7 +215,7 @@ class ValidacionesController extends Controller
             }
 
             $comentario = [];
-            
+
 
             if (!empty($request->fotoRechazo)) {
                 if (empty(trim($request->textoFotoRechazo))) {
@@ -233,22 +239,22 @@ class ValidacionesController extends Controller
             // Enviar notificación automática por correo (Historia 13)
             try {
                 Mail::to($concursante->correo_electronico, $concursante->nombre)
-                    ->send(new NotificacionValidacionRechazada($concursante, $validacion, $concursosTexto));
+                ->send(new NotificacionValidacionRechazada($concursante, $validacion, $concursosTexto));
                 $correoEnviado = true;
             } catch (\Throwable $e) {
                 Log::error("Error al enviar correo de rechazo a {$concursante->correo_electronico}: " . $e->getMessage());
             }
-            
+
             Log::info('AUDITORIA_VALIDACION', [
                 'accion'       => $validacion->estado, // 'Aprobado' o 'Rechazado'
                 'validacion_id'=> $validacion->id,
                 'asistente_id' => $concursante->id,
                 'asistente'    => trim("{$concursante->nombre} {$concursante->apellido_paterno} {$concursante->apellido_materno}"),
-                'revisor_id'   => $revisorActual->id,
-                'revisor'      => trim("{$revisorActual->nombre} {$revisorActual->apellido_paterno}"),
-                'revisor_correo' => $revisorActual->correo,
-                'comentario'   => $validacion->comentario,
-                'fecha'        => $validacion->fecha_validacion,
+                      'revisor_id'   => $revisorActual->id,
+                      'revisor'      => trim("{$revisorActual->nombre} {$revisorActual->apellido_paterno}"),
+                      'revisor_correo' => $revisorActual->correo,
+                      'comentario'   => $validacion->comentario,
+                      'fecha'        => $validacion->fecha_validacion,
             ]);
 
             $mensajeFeedback = "El aspirante {$concursante->nombre} {$concursante->apellido_paterno} fue puesto en estatus de RECHAZADO / CON OBSERVACIONES.";
