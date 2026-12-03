@@ -21,6 +21,9 @@
         <server name="APP_ENV" value="testing"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array"/>
+        <!-- Base de datos exclusiva para pruebas: RefreshDatabase la reinicia en cada prueba.
+             Crearla una vez con: CREATE DATABASE concursofm_test; -->
+        <server name="DB_DATABASE" value="concursofm_test"/>
         <!-- <server name="DB_CONNECTION" value="sqlite"/> -->
         <!-- <server name="DB_DATABASE" value=":memory:"/> -->
         <server name="MAIL_MAILER" value="array"/>

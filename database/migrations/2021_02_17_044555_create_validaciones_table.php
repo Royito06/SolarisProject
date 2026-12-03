@@ -13,18 +13,23 @@ class CreateValidacionesTable extends Migration
      */
     public function up()
     {
-        Schema::create('revisores', function (Blueprint $table) {
-            $table->id();
-            $table->string('nombre');
-            $table->string('apellido_paterno');
-            $table->string('apellido_materno');
-            $table->string('correo');
-            $table->string('contrasena');
-            $table->enum('rol', ['Revisor','Visualizador','Administrador']);
-            $table->rememberToken();
-            $table->timestamps();
-        });
-        
+        // 'revisores' tambien se declara en 2021_02_17_044608_create_revisores_table.
+        // Se necesita aqui porque 'validaciones' tiene una llave foranea hacia ella
+        // y esta migracion se ejecuta primero. Ambas estan protegidas con hasTable.
+        if (!Schema::hasTable('revisores')) {
+            Schema::create('revisores', function (Blueprint $table) {
+                $table->id();
+                $table->string('nombre')->default('Revisor');
+                $table->string('apellido_paterno')->default('Designado');
+                $table->string('apellido_materno')->default('Comité');
+                $table->string('correo');
+                $table->string('contrasena');
+                $table->enum('rol', ['Revisor','Visualizador','Administrador'])->default('Revisor');
+                $table->rememberToken();
+                $table->timestamps();
+            });
+        }
+
         Schema::create('validaciones', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('id_documento');
@@ -48,7 +53,7 @@ class CreateValidacionesTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('revisores');
         Schema::dropIfExists('validaciones');
+        Schema::dropIfExists('revisores');
     }
 }

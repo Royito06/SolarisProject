@@ -28,7 +28,7 @@ class AddConfirmationCodeToAsistentes extends Migration
     public function down()
     {
         Schema::table('asistentes', function (Blueprint $table) {
-            $table->dropColumn('confirmation_code');
+            $table->dropColumn(['confirmation_code', 'token', 'token_created_at']);
         });
     }
 }

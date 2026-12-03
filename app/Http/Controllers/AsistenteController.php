@@ -90,7 +90,8 @@ class AsistenteController extends Controller
             'fecha_nacimiento' => ['required', 'date_format:Y-m-d'],
             'escuela_origen' => ['required', ],
             'telefono' => ['required', 'digits:10',],
-            'concurso.*' => ['required', 'digits_between:1,3'],
+            'concurso' => ['required', 'array', 'min:1'],
+            'concurso.*' => ['required', 'integer', 'exists:concursos,id'],
             'image_croped' => ['required', 'min:5000'],
             'foto_asistente' => ['required', 'file', 'image', 'mimes:jpeg,png,jpg'],
             'constancia_escuela' => ['required', 'file', 'image', 'mimes:jpeg,png,jpg'],
@@ -114,7 +115,8 @@ class AsistenteController extends Controller
         $asistente->escuela_origen = $request->input('escuela_origen');
         $asistente->telefono = $request->input('telefono');
         
-        $asistente->concursos()->attach($concursos);        
+        // sync (no attach): reenviar el formulario no debe duplicar filas en asistente_concurso
+        $asistente->concursos()->sync($concursos);        
        
         $asistente->save();
         if ($request->filled('asesor_nombre')) {
@@ -154,7 +156,10 @@ class AsistenteController extends Controller
             ->join('validaciones', 'validaciones.id_documento', '=' , 'documentos.id')
             ->latest('validaciones.updated_at')->first();
         // dd(gettype($estadosDocumentos));
-        $cabecera['documentos_rechazados'] = explode(',',$estadosDocumentos->doc_rechazado);
+        if (!$estadosDocumentos) {
+            return redirect()->route('asistentes.index');
+        }
+        $cabecera['documentos_rechazados'] = explode(',', (string) $estadosDocumentos->doc_rechazado);
         $cabecera['documentos_rechazados'] = array_map('trim',$cabecera['documentos_rechazados']);
         // dd($cabecera['estados_documentos']);
         return view('asistente.editarDocumentos', compact('cabecera'));

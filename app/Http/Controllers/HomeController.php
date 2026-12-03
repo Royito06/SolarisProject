@@ -16,7 +16,8 @@ class HomeController extends Controller
      */
     public function __construct()
     {
-        $this->middleware('auth');
+        // 'verify' es el enlace del correo de confirmación: debe funcionar sin sesión iniciada.
+        $this->middleware('auth')->except('verify');
     }
 
     /**

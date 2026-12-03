@@ -13,6 +13,10 @@ class CreateRevisoresTable extends Migration
      */
     public function up()
     {
+        if (Schema::hasTable('revisores')) {
+            return; // ya creada por create_validaciones_table
+        }
+
         Schema::create('revisores', function (Blueprint $table) {
             $table->id();
             $table->string('nombre')->default('Revisor');
@@ -33,6 +37,7 @@ class CreateRevisoresTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('revisores');
+        // La tabla 'revisores' la elimina create_validaciones_table::down(), porque
+        // 'validaciones' tiene una llave foranea hacia ella y debe borrarse primero.
     }
 }
