@@ -191,6 +191,11 @@ if ($envContent -match "DB_HOST=localhost") {
 # Generar APP_KEY si falta
 & (Join-Path $phpDir "php.exe") (Join-Path $PSScriptRoot "artisan") key:generate --force
 
+# Crear enlace simbólico public/storage -> storage/app/public si no existe
+if (-not (Test-Path (Join-Path $PSScriptRoot "public\storage"))) {
+    & (Join-Path $phpDir "php.exe") (Join-Path $PSScriptRoot "artisan") storage:link
+}
+
 # Ejecutar migraciones y seeders
 Write-Host "      Ejecutando migraciones y seeders de Laravel..." -ForegroundColor Yellow
 Set-Location $PSScriptRoot
